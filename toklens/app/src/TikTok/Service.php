@@ -271,7 +271,16 @@ final class Service
         $music = $abs($v['music'] ?? ($v['music_info']['play'] ?? null));
         $cover = $abs($v['cover'] ?? null) ?? $abs($v['origin_cover'] ?? null);
         // Photo posts / photo stories: "play" is only the soundtrack (mp3). Show the picture instead.
-        $isAudio = static fn(?string $u) => $u !== null && (bool) preg_match('~\.(mp3|m4a|aac)(\?|$)|/tiktok-obj/|music~i', $u);
+        $isAudio = static function (?string $u): bool {
+            if ($u === null) {
+                return false;
+            }
+            $host = strtolower((string) parse_url($u, PHP_URL_HOST));
+            $path = strtolower((string) parse_url($u, PHP_URL_PATH));
+            return (bool) preg_match('~\.(mp3|m4a|aac)$~', $path)
+                || str_contains($path, '/obj/tiktok-obj/')
+                || (bool) preg_match('~(^|[.-])(ies-)?music[.-]~', $host);
+        };
         if ($play !== null && ($play === $music || $isAudio($play))) {
             $music = $music ?? $play;
             $play = null;

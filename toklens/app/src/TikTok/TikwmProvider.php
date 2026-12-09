@@ -198,8 +198,35 @@ final class TikwmProvider implements Provider
         return $out;
     }
 
+    /**
+     * Fallback for highlights whose /highlight/posts comes back empty:
+     * take the ids from /highlight/info and load each story by id (paged, 8 per page; cursor = offset).
+     */
+    private function highlightPostsById(string $highlightId, int $offset): array
+    {
+        $info = $this->call($this->prefix . '/highlight/info', ['highlight_id' => $highlightId]);
+        $ids = array_values(array_filter(array_map('strval', (array) ($info['data']['aweme_ids'] ?? [])), static fn($x) => (bool) preg_match('/^\d{5,25}$/', $x)));
+        $page = array_slice($ids, $offset, 8);
+        $items = [];
+        foreach ($page as $id) {
+            try {
+                $j = $this->call($this->prefix . '/', ['url' => $id, 'hd' => 1]);
+                if (($j['code'] ?? -1) === 0 && is_array($j['data'] ?? null)) {
+                    $items[] = Service::normVideo($j['data'], $this->base);
+                }
+            } catch (UpstreamError) {
+                // skip a story that cannot be loaded
+            }
+        }
+        $next = $offset + count($page);
+        return ['items' => $items, 'cursor' => 'i' . $next, 'hasMore' => $next < count($ids)];
+    }
+
     public function highlightPosts(string $highlightId, string $cursor): array
     {
+        if (str_starts_with($cursor, 'i')) {
+            return $this->highlightPostsById($highlightId, (int) substr($cursor, 1));
+        }
         $j = $this->call($this->prefix . '/highlight/posts', ['highlight_id' => $highlightId, 'count' => 30, 'cursor' => $cursor]);
         if (($j['code'] ?? -1) !== 0) {
             if (self::isNotFound($j)) {
@@ -212,6 +239,9 @@ final class TikwmProvider implements Provider
             if (is_array($v)) {
                 $items[] = Service::normVideo($v, $this->base);
             }
+        }
+        if (!$items && $cursor === '0') {
+            return $this->highlightPostsById($highlightId, 0);
         }
         return [
             'items' => $items,

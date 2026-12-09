@@ -700,7 +700,7 @@ final class App
         }
         $h = self::q('h');
         $cursor = self::q('cursor') ?: '0';
-        if (!preg_match('/^\d{1,25}$/', $h) || !preg_match('/^\d{1,20}$/', $cursor)) {
+        if (!preg_match('/^\d{1,25}$/', $h) || !preg_match('/^i?\d{1,20}$/', $cursor)) {
             self::json(['error' => 'bad_request'], 400);
             return;
         }
@@ -993,7 +993,9 @@ final class App
             $vr = $svc->videos('tiktok', '0');
             $first = $vr['items'][0] ?? null;
             $pv = $first ? self::presentVideo($first) : null;
-            $out[] = $ok(count($vr['items']) > 0) . ' videos list (@tiktok): ' . count($vr['items']) . ' items, cover=' . ($pv && $pv['cover'] ? 'ok' : 'none') . ', stream=' . ($pv && $pv['stream'] ? 'ok' : 'none') . ', ' . (int) ((microtime(true) - $t) * 1000) . ' ms';
+            $withStream = count(array_filter(array_map([self::class, 'presentVideo'], $vr['items']), static fn($x) => $x['stream'] !== null));
+            $photos = count(array_filter($vr['items'], static fn($x) => $x['images'] !== []));
+            $out[] = $ok(count($vr['items']) > 0) . ' videos list (@tiktok): ' . count($vr['items']) . ' items, cover=' . ($pv && $pv['cover'] ? 'ok' : 'none') . ', playable videos=' . $withStream . ', photo posts=' . $photos . ', ' . (int) ((microtime(true) - $t) * 1000) . ' ms';
             if ($first && !$pv['cover'] && $first['cover']) {
                 $out[] = '     cover host not allowed: ' . parse_url($first['cover'], PHP_URL_HOST);
             }
