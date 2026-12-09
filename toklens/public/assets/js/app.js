@@ -224,7 +224,22 @@
     if (!sv) return;
     svStop();
     if (i < 0) i = 0;
-    if (i >= SV.list.length) { sv.close(); return; }
+    if (i >= SV.list.length) {
+      if (SV.more) {
+        const more = SV.more;
+        SV.more = null;
+        more().then((extra) => {
+          if (extra && extra.length) {
+            SV.list = SV.list.concat(extra);
+            $('.sv-bars', sv).append(...extra.map(() => el('span', { class: 'sv-bar' }, el('i'))));
+            svShow(i);
+          } else { sv.close(); }
+        }).catch(() => sv.close());
+        return;
+      }
+      sv.close();
+      return;
+    }
     SV.i = i;
     const v = SV.list[i];
     sv.querySelectorAll('.sv-bar > i').forEach((b, k) => { b.style.transform = `scaleX(${k < i ? 1 : 0})`; });
@@ -268,10 +283,11 @@
     const imgDl = img && v.images[0].dl ? safe(v.images[0].dl) : null;
     if (imgDl) actions.append(el('a', { class: 'btn glass', href: imgDl, download: true }, icon('image'), T.download || ''));
   }
-  function openStories(list, start, who) {
+  function openStories(list, start, who, more) {
     if (!sv || !list.length) return;
     SV.list = list;
     SV.who = who || '';
+    SV.more = more || null;
     $('.sv-bars', sv).replaceChildren(...list.map(() => el('span', { class: 'sv-bar' }, el('i'))));
     sv.showModal();
     svShow(start || 0);
@@ -302,6 +318,48 @@
     try { list = JSON.parse(box.dataset.storyList); } catch (_) {}
     openStories(list, Number(card.dataset.storyIndex) || 0, box.dataset.storyWho || '');
   });
+
+  // ---------------------------------------------------------------- story highlights (pinned stories)
+  async function loadHighlights(box) {
+    if (!box || box.dataset.loaded) return;
+    box.dataset.loaded = '1';
+    const row = $('.hl-row', box);
+    try {
+      const data = await api('/api/highlights', { u: box.dataset.user, id: box.dataset.uid || '' }, box.dataset.token);
+      const items = Array.isArray(data.items) ? data.items : [];
+      if (!items.length) return;
+      items.forEach((h) => {
+        const cover = safe(h.cover);
+        const b = el('button', { class: 'hl', type: 'button', role: 'listitem', 'aria-label': h.title || T.highlights || '' },
+          el('span', { class: 'hl-ring' }, cover ? el('img', { src: cover, alt: '', loading: 'lazy' }) : el('span', { class: 'hl-fallback' }, icon('stories'))),
+          el('span', { class: 'hl-name', text: h.title || '★' }),
+          h.count ? el('span', { class: 'hl-count', text: String(h.count) }) : null);
+        b.addEventListener('click', async () => {
+          if (b.getAttribute('aria-busy') === 'true') return;
+          b.setAttribute('aria-busy', 'true');
+          try {
+            let cursor = '0';
+            const page = async () => {
+              const r = await api('/api/highlight', { h: h.id, cursor }, box.dataset.token);
+              cursor = String(r.cursor || '0');
+              return { items: Array.isArray(r.items) ? r.items : [], more: !!r.hasMore };
+            };
+            const first = await page();
+            if (!first.items.length) { toast(T.noStories || ''); return; }
+            const loader = (hasMore) => hasMore ? async () => { const n = await page(); SV.more = loader(n.more); return n.items; } : null;
+            openStories(first.items, 0, h.title || '', loader(first.more));
+          } catch (err) {
+            toast(err.message);
+          } finally {
+            b.removeAttribute('aria-busy');
+          }
+        });
+        row.append(b);
+      });
+      box.hidden = false;
+    } catch (_) { /* highlights are optional: stay hidden on error */ }
+  }
+  $$('[data-highlights][data-autoload]').forEach(loadHighlights);
 
   function storyCard(v, i, list, who) {
     const card = el('button', { class: 'vcard scard', type: 'button', 'aria-label': 'story ' + (i + 1) });
@@ -439,8 +497,10 @@
       const panel = document.getElementById(t.getAttribute('aria-controls'));
       if (panel) panel.hidden = !on;
     });
-    const kind = document.getElementById(tab.getAttribute('aria-controls'))?.dataset.feed;
+    const panelEl = document.getElementById(tab.getAttribute('aria-controls'));
+    const kind = panelEl?.dataset.feed;
     if (kind && feeds[kind] && !feeds[kind].started) feeds[kind].load();
+    if (kind === 'stories') loadHighlights(panelEl.querySelector('[data-highlights]'));
   }
   tabs.forEach((t, i) => {
     t.addEventListener('click', () => selectTab(t));

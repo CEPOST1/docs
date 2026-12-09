@@ -64,6 +64,21 @@ final class MockProvider implements Provider
         return ['items' => array_slice($r['items'], 0, 3), 'available' => true];
     }
 
+    public function highlights(string $username, string $userId): array
+    {
+        return [
+            ['id' => '1001', 'title' => 'Travel ✈️', 'cover' => null, 'count' => 6],
+            ['id' => '1002', 'title' => 'Food', 'cover' => null, 'count' => 4],
+            ['id' => '1003', 'title' => 'Behind the scenes', 'cover' => null, 'count' => 12],
+        ];
+    }
+
+    public function highlightPosts(string $highlightId, string $cursor): array
+    {
+        $r = $this->videos('demo', $cursor);
+        return ['items' => array_slice($r['items'], 0, 5), 'cursor' => $r['cursor'], 'hasMore' => (int) $cursor < 1];
+    }
+
     public function video(string $url): array
     {
         $v = $this->videos('demo', '0')['items'][0];

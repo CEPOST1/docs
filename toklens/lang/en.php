@@ -224,4 +224,5 @@ return [
     'verify_text' => 'This takes a second and protects the site from bots. Please keep this page open.',
     'verify_fail' => 'The check could not be completed. Make sure JavaScript is enabled, disable VPN/automation tools, then refresh the page.',
     'privacy_logs_html' => '<h2>Security &amp; visit logs</h2><p>To protect the service from automated abuse we set a security cookie and keep visit logs (IP address, approximate country, browser type, pages visited and searches) for up to {days} days. These logs are only used for security and aggregated statistics and are never sold.</p>',
+    'highlights' => 'Highlights',
 ];

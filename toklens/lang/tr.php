@@ -214,4 +214,5 @@ return [
     'verify_text' => 'Bu bir saniye sürer ve siteyi botlardan korur. Lütfen sayfayı açık tutun.',
     'verify_fail' => 'Kontrol tamamlanamadı. JavaScript’in açık olduğundan emin olun, VPN/otomasyon araçlarını kapatın ve sayfayı yenileyin.',
     'privacy_logs_html' => '<h2>Güvenlik ve ziyaret kayıtları</h2><p>Hizmeti otomatik kötüye kullanıma karşı korumak için bir güvenlik çerezi kullanır ve ziyaret kayıtlarını (IP adresi, yaklaşık ülke, tarayıcı türü, ziyaret edilen sayfalar ve aramalar) en fazla {days} gün saklarız. Bu kayıtlar yalnızca güvenlik ve toplu istatistik için kullanılır, asla satılmaz.</p>',
+    'highlights' => 'Öne çıkanlar',
 ];

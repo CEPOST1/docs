@@ -31,7 +31,7 @@ $jsI18n = [
     'copied' => t('copied'), 'error' => t('err_generic'), 'rate' => t('err_rate'), 'pinned' => t('pinned'),
     'hd' => t('dl_hd'), 'nowm' => t('dl_nowm'), 'wm' => t('dl_wm'), 'mp3' => t('dl_mp3'), 'photo' => t('photo_post'),
     'download' => t('download'), 'openTiktok' => t('open_tiktok'), 'retry' => t('retry'), 'fromVideos' => t('from_videos'),
-    'ageFmt' => t('age_fmt'), 'ageOld' => t('age_old'), 'storiesUnavailable' => t('st_unavailable'),
+    'ageFmt' => t('age_fmt'), 'highlights' => t('highlights'), 'ageOld' => t('age_old'), 'storiesUnavailable' => t('st_unavailable'),
 ];
 ?>
 <!doctype html>

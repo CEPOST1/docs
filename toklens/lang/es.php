@@ -204,4 +204,5 @@ return [
     'verify_text' => 'Tarda un segundo y protege el sitio de los bots. Mantén esta página abierta.',
     'verify_fail' => 'No se pudo completar la comprobación. Activa JavaScript, desactiva VPN/herramientas de automatización y recarga la página.',
     'privacy_logs_html' => '<h2>Seguridad y registros de visitas</h2><p>Para proteger el servicio del abuso automatizado usamos una cookie de seguridad y guardamos registros de visitas (dirección IP, país aproximado, tipo de navegador, páginas y búsquedas) hasta {days} días. Solo se usan para seguridad y estadísticas agregadas y nunca se venden.</p>',
+    'highlights' => 'Historias destacadas',
 ];

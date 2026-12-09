@@ -17,4 +17,10 @@ interface Provider
 
     /** Single video from a TikTok URL. */
     public function video(string $url): array;
+
+    /** Story highlights of a user. @return array<array{id:string,title:string,cover:?string,count:int}> */
+    public function highlights(string $username, string $userId): array;
+
+    /** Videos of one highlight. @return array{items:array, cursor:string, hasMore:bool} */
+    public function highlightPosts(string $highlightId, string $cursor): array;
 }

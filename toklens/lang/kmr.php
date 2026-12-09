@@ -212,4 +212,5 @@ return [
     'verify_text' => 'Ev çirkeyekê digire û malperê ji botan diparêze. Ji kerema xwe rûpelê vekirî bihêle.',
     'verify_fail' => 'Kontrol temam nebû. Piştrast bike ku JavaScript çalak e, VPN an amûrên otomatîk rawestîne, paşê rûpelê nû bike.',
     'privacy_logs_html' => '<h2>Ewlehî û tomarên serdanê</h2><p>Ji bo parastina xizmetê ji xirab-bikaranîna otomatîk em cookieyeke ewlehiyê bi kar tînin û tomarên serdanê (navnîşana IP, welatê nêzîk, cureyê gerokê, rûpel û lêgerîn) heta {days} rojan diparêzin. Ev tenê ji bo ewlehî û statîstîkan in û qet nayên firotin.</p>',
+    'highlights' => 'Çîrokên girîng',
 ];

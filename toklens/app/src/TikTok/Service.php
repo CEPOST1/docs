@@ -89,6 +89,30 @@ final class Service
         return array_merge($healthy, array_values(array_diff($names, $healthy)));
     }
 
+    public function highlights(string $username, string $userId = ''): array
+    {
+        $key = 'highlights:' . $username;
+        $cached = Cache::get($key);
+        if (is_array($cached)) {
+            return $cached;
+        }
+        $r = $this->provider('tikwm')->highlights($username, $userId);
+        Cache::set($key, $r, 1800);
+        return $r;
+    }
+
+    public function highlightPosts(string $highlightId, string $cursor = '0'): array
+    {
+        $key = 'highlight:' . $highlightId . ':' . $cursor;
+        $cached = Cache::get($key);
+        if (is_array($cached)) {
+            return $cached;
+        }
+        $r = $this->provider('tikwm')->highlightPosts($highlightId, $cursor);
+        Cache::set($key, $r, 900);
+        return $r;
+    }
+
     /** secUid → username (via the API, which accepts sec_user_id in unique_id). */
     public function resolveSecUid(string $secUid): ?string
     {

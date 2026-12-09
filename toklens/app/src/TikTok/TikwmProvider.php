@@ -170,6 +170,56 @@ final class TikwmProvider implements Provider
         ];
     }
 
+    public function highlights(string $username, string $userId): array
+    {
+        $params = $userId !== '' ? ['user_id' => $userId] : ['unique_id' => $username];
+        $j = $this->call($this->prefix . '/highlight/list', $params);
+        if (($j['code'] ?? -1) !== 0) {
+            if (self::isNotFound($j)) {
+                return [];
+            }
+            throw new UpstreamError('highlights: ' . ($j['msg'] ?? 'error'));
+        }
+        $data = $j['data'] ?? [];
+        $list = is_array($data) && array_is_list($data) ? $data : (array) ($data['list'] ?? $data['highlights'] ?? []);
+        $out = [];
+        foreach ($list as $h) {
+            if (!is_array($h) || empty($h['highlight_id'])) {
+                continue;
+            }
+            $cover = $h['cover'] ?? null;
+            $out[] = [
+                'id' => preg_replace('/\D/', '', (string) $h['highlight_id']),
+                'title' => mb_substr((string) ($h['title'] ?? ''), 0, 60),
+                'cover' => is_string($cover) && $cover !== '' ? $cover : null,
+                'count' => (int) ($h['count'] ?? 0),
+            ];
+        }
+        return $out;
+    }
+
+    public function highlightPosts(string $highlightId, string $cursor): array
+    {
+        $j = $this->call($this->prefix . '/highlight/posts', ['highlight_id' => $highlightId, 'count' => 30, 'cursor' => $cursor]);
+        if (($j['code'] ?? -1) !== 0) {
+            if (self::isNotFound($j)) {
+                return ['items' => [], 'cursor' => '0', 'hasMore' => false];
+            }
+            throw new UpstreamError('highlight posts: ' . ($j['msg'] ?? 'error'));
+        }
+        $items = [];
+        foreach ((array) ($j['data']['videos'] ?? []) as $v) {
+            if (is_array($v)) {
+                $items[] = Service::normVideo($v, $this->base);
+            }
+        }
+        return [
+            'items' => $items,
+            'cursor' => (string) ($j['data']['cursor'] ?? '0'),
+            'hasMore' => (bool) ($j['data']['hasMore'] ?? false),
+        ];
+    }
+
     /** Diagnostics only: raw JSON of an endpoint (path relative to the configured API). */
     public function raw(string $path, array $params): array
     {

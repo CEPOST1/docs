@@ -17,6 +17,12 @@ use App\View;
       <?php if ($profile['avatarSrc']): ?><img src="<?= e($profile['avatarSrc']) ?>" alt="" width="56" height="56"><?php else: ?><span class="avatar-sm"><?= icon('user') ?></span><?php endif; ?>
       <span><strong><bdi><?= e($profile['nickname'] ?: $profile['uniqueId']) ?></bdi></strong><br><span class="muted small" dir="ltr">@<?= e($profile['uniqueId']) ?></span></span>
     </a>
+    <?php if (!$profile['private']): ?>
+      <div class="hl-wrap" data-highlights data-autoload data-user="<?= e($profile['uniqueId']) ?>" data-uid="<?= e($profile['id']) ?>" data-token="<?= e($apiToken) ?>" hidden>
+        <h3 class="hl-title"><?= icon('sparkles') ?> <?= e(t('highlights')) ?></h3>
+        <div class="hl-row" role="list"></div>
+      </div>
+    <?php endif; ?>
     <?php if ($profile['private']): ?>
       <p class="alert glass"><?= icon('lock') ?> <?= e(t('private_notice')) ?></p>
     <?php elseif ($stories && $stories['items']): ?>

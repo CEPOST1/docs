@@ -67,6 +67,12 @@ final class App
             case '/api/stories':
                 self::apiStories();
                 return;
+            case '/api/highlights':
+                self::apiHighlights();
+                return;
+            case '/api/highlight':
+                self::apiHighlight();
+                return;
             case '/media':
                 self::media();
                 return;
@@ -366,7 +372,8 @@ final class App
         if ($input !== '') {
             $seo['robots'] = 'noindex,follow';
         }
-        View::render('stories', compact('seo', 'faq', 'input', 'profile', 'stories', 'error'));
+        $apiToken = Guard::apiToken();
+        View::render('stories', compact('seo', 'faq', 'input', 'profile', 'stories', 'error', 'apiToken'));
     }
 
     private static function age(): void
@@ -635,6 +642,63 @@ final class App
             'hasMore' => $r['hasMore'],
             'region' => $r['region'] ?? '',
         ]);
+    }
+
+    /** Story highlights of an account (list of circles). */
+    private static function apiHighlights(): void
+    {
+        if (!Features::on('stories')) {
+            self::json(['error' => 'disabled'], 404);
+            return;
+        }
+        if (!self::apiGuard()) {
+            return;
+        }
+        $u = Security::normalizeUsername(self::q('u'));
+        $id = self::q('id');
+        if ($u === null || ($id !== '' && !Security::isNumericId($id))) {
+            self::json(['error' => 'bad_request'], 400);
+            return;
+        }
+        try {
+            $list = self::svc()->highlights($u, $id);
+        } catch (UpstreamError | HttpException $e) {
+            error_log('[toklens] highlights: ' . $e->getMessage());
+            self::json(['error' => 'upstream'], 502);
+            return;
+        }
+        self::json(['items' => array_map(static fn($h) => [
+            'id' => $h['id'],
+            'title' => $h['title'],
+            'count' => $h['count'],
+            'cover' => Security::signMedia($h['cover']),
+        ], $list)]);
+    }
+
+    /** Videos of one highlight (paged). */
+    private static function apiHighlight(): void
+    {
+        if (!Features::on('stories')) {
+            self::json(['error' => 'disabled'], 404);
+            return;
+        }
+        if (!self::apiGuard()) {
+            return;
+        }
+        $h = self::q('h');
+        $cursor = self::q('cursor') ?: '0';
+        if (!preg_match('/^\d{1,25}$/', $h) || !preg_match('/^\d{1,20}$/', $cursor)) {
+            self::json(['error' => 'bad_request'], 400);
+            return;
+        }
+        try {
+            $r = self::svc()->highlightPosts($h, $cursor);
+        } catch (UpstreamError | HttpException $e) {
+            error_log('[toklens] highlight posts: ' . $e->getMessage());
+            self::json(['error' => 'upstream'], 502);
+            return;
+        }
+        self::json(['items' => array_map([self::class, 'presentVideo'], $r['items']), 'cursor' => $r['cursor'], 'hasMore' => $r['hasMore']]);
     }
 
     private static function apiStories(): void

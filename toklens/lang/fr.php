@@ -204,4 +204,5 @@ return [
     'verify_text' => 'Cela prend une seconde et protège le site contre les bots. Gardez cette page ouverte.',
     'verify_fail' => 'La vérification a échoué. Activez JavaScript, désactivez VPN/outils d’automatisation, puis actualisez la page.',
     'privacy_logs_html' => '<h2>Sécurité et journaux de visite</h2><p>Pour protéger le service contre les abus automatisés, nous utilisons un cookie de sécurité et conservons des journaux de visite (adresse IP, pays approximatif, type de navigateur, pages et recherches) jusqu’à {days} jours. Ils servent uniquement à la sécurité et aux statistiques globales et ne sont jamais vendus.</p>',
+    'highlights' => 'À la une',
 ];

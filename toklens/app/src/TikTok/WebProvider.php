@@ -76,6 +76,16 @@ final class WebProvider implements Provider
         throw new UpstreamError('not supported');
     }
 
+    public function highlights(string $username, string $userId): array
+    {
+        throw new UpstreamError('not supported');
+    }
+
+    public function highlightPosts(string $highlightId, string $cursor): array
+    {
+        throw new UpstreamError('not supported');
+    }
+
     /**
      * Single video / photo post read from its public tiktok.com page.
      * TikTok's CDN only serves the file to the session that loaded the page, so the

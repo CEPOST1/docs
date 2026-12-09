@@ -89,7 +89,12 @@ $ts = static fn(?int $v) => $v ? '<time datetime="' . e(gmdate('c', $v)) . '" da
          data-feed="videos" data-user="<?= e($p['uniqueId']) ?>" data-token="<?= e($apiToken) ?>"></div>
     <?php if (App\Features::on('stories')): ?>
     <div id="panel-stories" role="tabpanel" aria-labelledby="tab-stories" class="feed" hidden
-         data-feed="stories" data-user="<?= e($p['uniqueId']) ?>" data-uid="<?= e($p['id']) ?>" data-token="<?= e($apiToken) ?>"></div>
+         data-feed="stories" data-user="<?= e($p['uniqueId']) ?>" data-uid="<?= e($p['id']) ?>" data-token="<?= e($apiToken) ?>">
+      <div class="hl-wrap" data-highlights data-user="<?= e($p['uniqueId']) ?>" data-uid="<?= e($p['id']) ?>" data-token="<?= e($apiToken) ?>" hidden>
+        <h3 class="hl-title"><?= icon('sparkles') ?> <?= e(t('highlights')) ?></h3>
+        <div class="hl-row" role="list"></div>
+      </div>
+    </div>
     <?php endif; ?>
     <?php endif; ?>
   </section>
