@@ -89,6 +89,20 @@ final class Service
         return array_merge($healthy, array_values(array_diff($names, $healthy)));
     }
 
+    /** secUid → username (via the API, which accepts sec_user_id in unique_id). */
+    public function resolveSecUid(string $secUid): ?string
+    {
+        $key = 'secuid:' . $secUid;
+        $cached = Cache::get($key);
+        if (is_string($cached)) {
+            return $cached === '' ? null : $cached;
+        }
+        $p = $this->provider('tikwm')->profile($secUid);
+        $u = $p ? strtolower($p['uniqueId']) : '';
+        Cache::set($key, $u, $u === '' ? 120 : 86400);
+        return $u === '' ? null : $u;
+    }
+
     /** @return array{items:array, cursor:string, hasMore:bool} */
     public function videos(string $username, string $cursor = '0'): array
     {

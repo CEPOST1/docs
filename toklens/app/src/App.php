@@ -195,7 +195,23 @@ final class App
             self::redirect(url('/video-downloader') . '?url=' . rawurlencode($q), 302);
             return;
         }
-        $u = Security::normalizeUsername($q);
+        if (Security::isSecUid($q)) {
+            if (!self::gate()) {
+                return;
+            }
+            try {
+                $found = self::svc()->resolveSecUid(trim($q));
+            } catch (\Throwable) {
+                $found = null;
+            }
+            if ($found !== null) {
+                self::redirect(url('/user/' . $found), 302);
+            } else {
+                self::home(t('err_not_found_t'), mb_substr($q, 0, 100));
+            }
+            return;
+        }
+        $u = Security::extractUsername($q);
         if ($u === null) {
             error_log('[toklens] invalid lookup input: len=' . strlen($q) . ' hex=' . bin2hex(substr($q, 0, 40)) . ' get=' . (isset($_GET['q']) ? 'yes' : 'no'));
             self::home(t('err_invalid'), mb_substr($q, 0, 100));
@@ -317,7 +333,7 @@ final class App
         $stories = null;
         $error = null;
         if ($input !== '') {
-            $u = Security::normalizeUsername($input);
+            $u = Security::extractUsername($input);
             if ($u === null) {
                 $error = t('err_invalid');
             } elseif (!self::gate()) {
@@ -365,7 +381,7 @@ final class App
                 if ($ts === null) {
                     $error = t('age_old');
                 }
-            } elseif (($u = Security::normalizeUsername($input)) === null) {
+            } elseif (($u = Security::extractUsername($input)) === null) {
                 $error = t('err_invalid');
             } elseif (!self::gate()) {
                 return;

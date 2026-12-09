@@ -337,6 +337,31 @@ final class Security
         return strtolower($input);
     }
 
+    /**
+     * Forgiving reader for the search box: accepts messy pasted text such as
+     * "han7_99 جرّب:@tiktok…" and returns the first valid username in it.
+     */
+    public static function extractUsername(string $input): ?string
+    {
+        $u = self::normalizeUsername($input);
+        if ($u !== null) {
+            return $u;
+        }
+        $clean = self::cleanInput($input);
+        if (preg_match('~tiktok\.com/@([A-Za-z0-9._]{2,24})~i', $clean, $m)) {
+            return strtolower($m[1]);
+        }
+        $first = (preg_split('/[\s,،;|:]+/u', $clean, -1, PREG_SPLIT_NO_EMPTY) ?: [''])[0];
+        $first = ltrim($first, '@');
+        return preg_match('/^[A-Za-z0-9._]{2,24}$/', $first) ? strtolower($first) : null;
+    }
+
+    /** TikTok secUid ("MS4wLjABAAAA…"), which some visitors paste instead of a username. */
+    public static function isSecUid(string $s): bool
+    {
+        return (bool) preg_match('/^MS4wLjABAAAA[A-Za-z0-9_-]{20,120}$/', trim($s));
+    }
+
     public static function isTikTokUrl(string $url): bool
     {
         $url = self::cleanInput($url);
