@@ -152,6 +152,18 @@ final class App
         }
     }
 
+    /** First non-empty value among several parameter names (forms may use q / search / u …). */
+    private static function qAny(array $names): string
+    {
+        foreach ($names as $n) {
+            $v = self::q($n);
+            if ($v !== '') {
+                return $v;
+            }
+        }
+        return '';
+    }
+
     /**
      * Read a query parameter. Falls back to parsing REQUEST_URI because some hosts
      * (LiteSpeed rewrites) can drop $_GET; the value is cleaned of invisible characters.
@@ -293,7 +305,7 @@ final class App
 
     private static function downloader(): void
     {
-        $input = self::q('url');
+        $input = self::qAny(['url', 'search', 'q', 'link', 'u']);
         $result = null;
         $error = null;
         if ($input !== '') {
@@ -334,7 +346,7 @@ final class App
 
     private static function stories(): void
     {
-        $input = self::q('u');
+        $input = self::qAny(['u', 'search', 'q', 'username', 'user']);
         $profile = null;
         $stories = null;
         $error = null;
@@ -378,7 +390,7 @@ final class App
 
     private static function age(): void
     {
-        $input = self::q('q');
+        $input = self::qAny(['q', 'search', 'u', 'username', 'id']);
         $result = null;
         $error = null;
         if ($input !== '') {
