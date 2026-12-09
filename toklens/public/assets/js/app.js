@@ -206,13 +206,14 @@
 
   // ---------------------------------------------------------------- story viewer (full screen, progress bars, auto-advance)
   const sv = $('#story-viewer');
-  const SV = { list: [], i: 0, who: '', raf: 0, timer: 0, video: null };
+  const SV = { list: [], i: 0, who: '', raf: 0, timer: 0, video: null, audio: null };
   const IMAGE_MS = 5000;
 
   function svStop() {
     cancelAnimationFrame(SV.raf);
     clearTimeout(SV.timer);
     if (SV.video) { SV.video.pause(); SV.video = null; }
+    if (SV.audio) { SV.audio.pause(); SV.audio = null; }
     const media = sv && $('.sv-media', sv);
     if (media) media.replaceChildren();
   }
@@ -252,6 +253,8 @@
     if (img || !stream) {
       const src = img || safe(v.cover);
       if (src) media.append(el('img', { src, alt: '' }));
+      const audio = safe(v.audio);
+      if (audio) { SV.audio = new Audio(audio); SV.audio.play().catch(() => {}); }
       const t0 = performance.now();
       const tick = (now) => {
         const r = (now - t0) / IMAGE_MS;
@@ -273,6 +276,12 @@
       SV.raf = requestAnimationFrame(tick);
     }
 
+    const stats = $('.sv-stats', sv);
+    if (stats) {
+      stats.replaceChildren(...[['plays', 'eye', T.views], ['likes', 'heart', T.likes], ['comments', 'comment', T.comments], ['shares', 'share', T.shares]]
+        .filter(([k]) => typeof v[k] === 'number')
+        .map(([k, ic, label]) => el('span', { title: label }, icon(ic), compact(v[k]))));
+    }
     const actions = $('.sv-actions', sv);
     actions.replaceChildren();
     const labels = { hd: T.hd, nowm: T.nowm, mp3: T.mp3 };
@@ -367,6 +376,7 @@
     card.append(cover ? el('img', { src: cover, alt: '', loading: 'lazy', decoding: 'async' }) : el('span', { class: 'cover-fallback' }, icon('stories')));
     if (v.created) card.append(el('span', { class: 'vcard-badge', text: ago(v.created) }));
     if (v.images?.length) card.append(el('span', { class: 'vcard-badge vcard-dur' }, icon('image'), String(v.images.length)));
+    if (typeof v.plays === 'number') card.append(el('span', { class: 'vcard-meta' }, el('span', { class: 'vcard-stats' }, el('span', {}, icon('eye'), compact(v.plays)), typeof v.likes === 'number' ? el('span', {}, icon('heart'), compact(v.likes)) : null)));
     card.append(el('span', { class: 'vcard-play' }, icon('play')));
     card.addEventListener('click', () => openStories(list, i, who));
     return card;

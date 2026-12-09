@@ -569,6 +569,7 @@ final class App
             'region' => $v['region'],
             'cover' => Security::signMedia($v['cover']),
             'stream' => Security::signMedia($v['hdplay'] ?? $v['play'], 'stream', '', $ck),
+            'audio' => ($v['hdplay'] ?? $v['play']) === null ? Security::signMedia($v['music'], 'stream', '', $ck) : null,
             'dl' => $dl,
             'images' => $images,
             'musicTitle' => $v['musicTitle'],
@@ -796,6 +797,7 @@ final class App
             }
             $type = strtolower(trim(explode(';', $r['headers']['content-type'] ?? '')[0]));
             if ($r['status'] !== 200 || !in_array($type, $allowed, true)) {
+                error_log('[toklens] media proxy: HTTP ' . $r['status'] . ' type=' . $type . ' host=' . parse_url($url, PHP_URL_HOST));
                 self::plain(502, 'Bad Gateway');
                 return;
             }
@@ -925,6 +927,58 @@ final class App
                     } catch (\Throwable $e) {
                         $out[] = 'FAIL /user/story ' . http_build_query($params) . ': ' . $e->getMessage();
                     }
+                }
+                // Highlights: list + first highlight's posts (raw shape).
+                try {
+                    $j = $tp->raw('/highlight/list', ['user_id' => $prof['id']]);
+                    $data = $j['data'] ?? null;
+                    $first = is_array($data) && array_is_list($data) ? ($data[0] ?? null) : null;
+                    $out[] = '     /highlight/list → code=' . ($j['code'] ?? '?') . ' msg=' . mb_substr((string) ($j['msg'] ?? ''), 0, 60)
+                        . ' | data type=' . (is_array($data) ? (array_is_list($data) ? 'list(' . count($data) . ')' : 'object{' . implode(',', array_slice(array_keys($data), 0, 8)) . '}') : gettype($data))
+                        . ' | first: ' . (is_array($first) ? json_encode(array_intersect_key($first, array_flip(['highlight_id', 'title', 'count']))) : '-');
+                    if (is_array($first) && !empty($first['highlight_id'])) {
+                        $hid = (string) $first['highlight_id'];
+                        $k = $tp->raw('/highlight/posts', ['highlight_id' => $hid, 'count' => 30, 'cursor' => 0]);
+                        $kd = $k['data'] ?? null;
+                        $vids = is_array($kd) ? ($kd['videos'] ?? (array_is_list($kd) ? $kd : [])) : [];
+                        $iv = is_array($vids) && isset($vids[0]) && is_array($vids[0]) ? $vids[0] : null;
+                        $out[] = '     /highlight/posts id=' . $hid . ' → code=' . ($k['code'] ?? '?') . ' msg=' . mb_substr((string) ($k['msg'] ?? ''), 0, 60)
+                            . ' | data keys: ' . (is_array($kd) ? implode(',', array_slice(array_keys($kd), 0, 8)) : gettype($kd)) . ' | items=' . (is_array($vids) ? count($vids) : 0)
+                            . ' | item keys: ' . ($iv ? implode(',', array_slice(array_keys($iv), 0, 16)) : '-');
+                        $k2 = $tp->raw('/highlight/info', ['highlight_id' => $hid]);
+                        $ids = $k2['data']['aweme_ids'] ?? null;
+                        $out[] = '     /highlight/info → code=' . ($k2['code'] ?? '?') . ' | aweme_ids=' . (is_array($ids) ? count($ids) : '-');
+                    }
+                } catch (\Throwable $e) {
+                    $out[] = 'FAIL highlights: ' . $e->getMessage();
+                }
+                // Can the server download a story cover / photo? (cover not showing)
+                try {
+                    $st = $tp->stories($du, $prof['id']);
+                    $it = $st['items'][0] ?? null;
+                    if ($it) {
+                        foreach (['cover' => $it['cover'], 'image' => $it['images'][0] ?? null, 'audio' => $it['music']] as $label => $mu) {
+                            if (!$mu) {
+                                $out[] = '     story ' . $label . ': (none)';
+                                continue;
+                            }
+                            $host = (string) parse_url($mu, PHP_URL_HOST);
+                            if (!Http::hostAllowed($mu, Security::MEDIA_HOSTS)) {
+                                $out[] = 'FAIL story ' . $label . ': host not allowed → ' . $host;
+                                continue;
+                            }
+                            try {
+                                $r = Http::get($mu, Security::MEDIA_HOSTS, ['headers' => ['Referer: https://www.tiktok.com/'], 'timeout' => 10, 'max_bytes' => 8_000_000]);
+                                $out[] = $ok($r['status'] === 200) . ' story ' . $label . ': HTTP ' . $r['status'] . ' type=' . ($r['headers']['content-type'] ?? '?') . ' bytes=' . strlen($r['body']) . ' host=' . $host;
+                            } catch (\Throwable $e) {
+                                $out[] = 'FAIL story ' . $label . ': ' . $e->getMessage() . ' host=' . $host;
+                            }
+                        }
+                    } else {
+                        $out[] = '     story media: no active story to test';
+                    }
+                } catch (\Throwable $e) {
+                    $out[] = 'FAIL story media: ' . $e->getMessage();
                 }
             } catch (\Throwable $e) {
                 $out[] = 'FAIL profile @' . $du . ': ' . get_class($e) . ' ' . $e->getMessage();

@@ -267,15 +267,36 @@ final class Service
             }
         }
         $author = (array) ($v['author'] ?? []);
+        $play = $abs($v['play'] ?? null);
+        $music = $abs($v['music'] ?? ($v['music_info']['play'] ?? null));
+        $cover = $abs($v['cover'] ?? null) ?? $abs($v['origin_cover'] ?? null);
+        // Photo posts / photo stories: "play" is only the soundtrack (mp3). Show the picture instead.
+        $isAudio = static fn(?string $u) => $u !== null && (bool) preg_match('~\.(mp3|m4a|aac)(\?|$)|/tiktok-obj/|music~i', $u);
+        if ($play !== null && ($play === $music || $isAudio($play))) {
+            $music = $music ?? $play;
+            $play = null;
+            if (!$images) {
+                foreach ([$v['origin_cover'] ?? null, $v['cover'] ?? null, $v['ai_dynamic_cover'] ?? null] as $c) {
+                    if (($c = $abs($c)) !== null) {
+                        $images[] = $c;
+                        break;
+                    }
+                }
+            }
+        }
+        $id = (string) ($v['video_id'] ?? '');
+        if ($id === '') {
+            $id = (string) ($v['id'] ?? $v['aweme_id'] ?? '');
+        }
         return [
-            'id' => (string) ($v['video_id'] ?? $v['id'] ?? $v['aweme_id'] ?? ''),
+            'id' => $id,
             'desc' => (string) ($v['title'] ?? $v['desc'] ?? ''),
-            'cover' => $abs($v['cover'] ?? $v['origin_cover'] ?? null),
+            'cover' => $cover,
             'duration' => (int) ($v['duration'] ?? 0),
-            'play' => $abs($v['play'] ?? null),
-            'hdplay' => $abs($v['hdplay'] ?? null),
-            'wmplay' => $abs($v['wmplay'] ?? null),
-            'music' => $abs($v['music'] ?? ($v['music_info']['play'] ?? null)),
+            'play' => $play,
+            'hdplay' => $play === null ? null : $abs($v['hdplay'] ?? null),
+            'wmplay' => $play === null ? null : $abs($v['wmplay'] ?? null),
+            'music' => $music,
             'musicTitle' => (string) ($v['music_info']['title'] ?? ''),
             'plays' => self::int($v['play_count'] ?? null),
             'likes' => self::int($v['digg_count'] ?? null),

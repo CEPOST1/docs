@@ -29,10 +29,12 @@ use App\View;
       <h2 class="panel-title"><?= e(t('st_found', ['n' => count($stories['items'])])) ?></h2>
       <div class="vgrid sgrid" data-story-list="<?= e(json_script(array_values($stories['items']))) ?>" data-story-who="<?= e($profile['nickname'] ?: $profile['uniqueId']) ?>"><?php foreach (array_values($stories['items']) as $i => $v): ?>
         <button class="vcard scard" type="button" data-story-index="<?= (int) $i ?>">
-          <?php if ($v['cover']): ?><img src="<?= e($v['cover']) ?>" alt="" loading="lazy" decoding="async"><?php else: ?><span class="cover-fallback"><?= icon('video') ?></span><?php endif; ?>
+          <?php $cv = $v['cover'] ?: ($v['images'][0]['src'] ?? null); ?>
+          <?php if ($cv): ?><img src="<?= e($cv) ?>" alt="" loading="lazy" decoding="async"><?php else: ?><span class="cover-fallback"><?= icon('video') ?></span><?php endif; ?>
           <span class="vcard-play"><?= icon('play') ?></span>
           <?php if ($v['created']): ?><span class="vcard-badge" data-ago="<?= (int) $v['created'] ?>"><?= e(fmt_date($v['created'], false)) ?></span><?php endif; ?>
           <?php if ($v['images']): ?><span class="vcard-badge vcard-dur"><?= icon('image') ?> <?= count($v['images']) ?></span><?php endif; ?>
+          <?php if ($v['plays'] !== null): ?><span class="vcard-meta"><span class="vcard-stats"><span><?= icon('eye') ?> <?= e(fmt_compact($v['plays'])) ?></span><?php if ($v['likes'] !== null): ?><span><?= icon('heart') ?> <?= e(fmt_compact($v['likes'])) ?></span><?php endif; ?></span></span><?php endif; ?>
         </button>
       <?php endforeach; ?></div>
     <?php elseif ($stories && !$stories['available']): ?>

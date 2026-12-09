@@ -178,6 +178,7 @@ $jsI18n = [
     <button class="sv-close" type="button" data-sv="close" aria-label="<?= e(t('close')) ?>"><?= icon('x') ?></button>
   </div>
   <div class="sv-media"></div>
+  <div class="sv-stats"></div>
   <button class="sv-nav sv-prev" type="button" data-sv="prev" aria-label="‹"></button>
   <button class="sv-nav sv-next" type="button" data-sv="next" aria-label="›"></button>
   <div class="sv-actions"></div>
