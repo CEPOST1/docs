@@ -87,6 +87,15 @@ final class Guard
         return count($p) === 4 ? $p[0] . '.' . $p[1] . '.' . $p[2] : $ip;
     }
 
+    /**
+     * Optionally bind the browser-check pass to the visitor's network. Off by default: mobile carriers
+     * and Cloudflare can change the visitor IP between requests, which made pages reload in a loop.
+     */
+    private static function passBinding(): string
+    {
+        return Config::get('guard.pass_bind_network', false) ? self::netPrefix(Security::clientIp()) : '-';
+    }
+
     // ------------------------------------------------------------------ checks
 
     public static function ua(): string
@@ -167,7 +176,7 @@ final class Guard
         if ((int) $m[1] < time() - $ttl) {
             return false;
         }
-        $expect = substr(Security::hmac('pass|' . $sid . '|' . $m[1] . '|' . self::netPrefix(Security::clientIp())), 0, 32);
+        $expect = substr(Security::hmac('pass|' . $sid . '|' . $m[1] . '|' . self::passBinding()), 0, 32);
         return hash_equals($expect, $m[2]);
     }
 
@@ -347,7 +356,7 @@ final class Guard
             }
         }
         $ts = (string) time();
-        $sig = substr(Security::hmac('pass|' . $sid . '|' . $ts . '|' . self::netPrefix(Security::clientIp())), 0, 32);
+        $sig = substr(Security::hmac('pass|' . $sid . '|' . $ts . '|' . self::passBinding()), 0, 32);
         self::cookie(self::PASS_COOKIE, $ts . '.' . $sig, (int) Config::get('guard.pass_ttl', 6 * 3600));
         Db::run('UPDATE sessions SET verified_ts = ? WHERE sid = ?', [time(), $sid]);
         echo json_encode(['ok' => true]);

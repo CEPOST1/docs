@@ -341,8 +341,14 @@
     if (res.status === 403) {
       let code = '';
       try { code = (await res.clone().json()).error || ''; } catch (_) {}
-      if (code === 'verify') { location.reload(); throw new Error(T.loading || '…'); } // browser check expired
+      if (code === 'verify') { // browser check expired: re-check once, never loop
+        let tried = false;
+        try { tried = sessionStorage.getItem('tl_reverify') === '1'; sessionStorage.setItem('tl_reverify', '1'); } catch (_) { tried = true; }
+        if (!tried) { location.reload(); throw new Error(T.loading || '…'); }
+        throw new Error(`${T.error || 'error'} (verify)`);
+      }
     }
+    if (res.ok) { try { sessionStorage.removeItem('tl_reverify'); } catch (_) {} }
     if (!res.ok) {
       let code = '';
       try { code = (await res.json()).error || ''; } catch (_) {}
