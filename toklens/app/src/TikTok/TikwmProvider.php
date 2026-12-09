@@ -170,6 +170,12 @@ final class TikwmProvider implements Provider
         ];
     }
 
+    /** Diagnostics only: raw JSON of an endpoint (path relative to the configured API). */
+    public function raw(string $path, array $params): array
+    {
+        return $this->call($this->prefix . $path, $params);
+    }
+
     public function stories(string $username, string $userId): array
     {
         $endpoint = ($this->rapid || $this->paid) ? $this->prefix . '/user/story'

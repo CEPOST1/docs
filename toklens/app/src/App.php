@@ -811,6 +811,35 @@ final class App
         } catch (\Throwable $e) {
             $out[] = 'FAIL configured tikwm provider: ' . $e->getMessage();
         }
+        // Raw story response for a chosen account: /diag?key=...&u=username
+        $du = Security::normalizeUsername((string) ($_GET['u'] ?? ''));
+        if ($du !== null) {
+            $out[] = '';
+            $out[] = '--- stories test for @' . $du;
+            try {
+                $prof = (new Service())->profile($du);
+                $out[] = '     user_id=' . $prof['id'] . ' private=' . ($prof['private'] ? 'yes' : 'no');
+                $tp = new \App\TikTok\TikwmProvider();
+                foreach ([['user_id' => $prof['id']], ['unique_id' => $du], ['user_id' => $prof['id'], 'unique_id' => $du]] as $params) {
+                    $t = microtime(true);
+                    try {
+                        $j = $tp->raw('/user/story', $params);
+                        $data = $j['data'] ?? null;
+                        $keys = is_array($data) ? implode(',', array_slice(array_keys($data), 0, 12)) : gettype($data);
+                        $list = is_array($data) ? ($data['videos'] ?? $data['stories'] ?? $data['list'] ?? $data['itemList'] ?? (array_is_list($data) ? $data : [])) : [];
+                        $first = is_array($list) && isset($list[0]) && is_array($list[0]) ? implode(',', array_slice(array_keys($list[0]), 0, 14)) : '-';
+                        $out[] = '     /user/story ' . http_build_query($params) . ' → code=' . ($j['code'] ?? '?') . ' msg=' . mb_substr((string) ($j['msg'] ?? ''), 0, 80)
+                            . ' | data keys: ' . $keys . ' | items=' . (is_array($list) ? count($list) : 0) . ' | item keys: ' . $first . ' | ' . (int) ((microtime(true) - $t) * 1000) . ' ms';
+                    } catch (\Throwable $e) {
+                        $out[] = 'FAIL /user/story ' . http_build_query($params) . ': ' . $e->getMessage();
+                    }
+                }
+            } catch (\Throwable $e) {
+                $out[] = 'FAIL profile @' . $du . ': ' . get_class($e) . ' ' . $e->getMessage();
+            }
+        }
+        $out[] = '';
+
         // End-to-end: the same calls the profile page makes for its Videos and Stories tabs.
         $svc = new Service();
         $t = microtime(true);
