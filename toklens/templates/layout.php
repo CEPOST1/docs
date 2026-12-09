@@ -170,6 +170,19 @@ $jsI18n = [
   <div class="modal-actions"></div>
 </dialog>
 
+<dialog id="story-viewer" class="sv" aria-label="<?= e(t('tab_stories')) ?>">
+  <div class="sv-bars" aria-hidden="true"></div>
+  <div class="sv-head">
+    <span class="sv-who"></span>
+    <span class="sv-time"></span>
+    <button class="sv-close" type="button" data-sv="close" aria-label="<?= e(t('close')) ?>"><?= icon('x') ?></button>
+  </div>
+  <div class="sv-media"></div>
+  <button class="sv-nav sv-prev" type="button" data-sv="prev" aria-label="‹"></button>
+  <button class="sv-nav sv-next" type="button" data-sv="next" aria-label="›"></button>
+  <div class="sv-actions"></div>
+</dialog>
+
 <div class="toasts" role="status" aria-live="polite"></div>
 <script type="application/json" id="i18n" nonce="<?= e($nonce) ?>"><?= json_script($jsI18n) ?></script>
 <script src="<?= e(asset('js/app.js')) ?>" defer nonce="<?= e($nonce) ?>"></script>

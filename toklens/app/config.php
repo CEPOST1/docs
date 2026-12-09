@@ -7,7 +7,7 @@
 
 return [
     // Brand name shown everywhere on the site.
-    'site_name' => 'TokLens',
+    'site_name' => 'Tiktokinfobot',
 
     // Full public URL of the site WITHOUT trailing slash, e.g. 'https://toklens.example'.
     // Strongly recommended in production (used for canonical URLs, sitemap, Open Graph).

@@ -27,6 +27,13 @@ final class Articles
             $a = require $file;
             if (is_array($a) && !empty($a['i18n'])) {
                 $a['slug'] = $slug;
+                foreach ($a['i18n'] as $l => $c) {
+                    foreach (['title', 'description', 'body'] as $f) {
+                        if (isset($c[$f]) && is_string($c[$f])) {
+                            $a['i18n'][$l][$f] = I18n::brand($c[$f]);
+                        }
+                    }
+                }
                 $list[$slug] = $a;
             }
         }

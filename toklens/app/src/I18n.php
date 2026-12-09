@@ -70,13 +70,28 @@ final class I18n
             }
             $s = strtr($s, $rep);
         }
-        return $s;
+        return self::brand($s);
+    }
+
+    /** Texts are written with the default brand "TokLens"; show the configured site name instead. */
+    public static function brand(string $s): string
+    {
+        $name = site_name();
+        return $name === 'TokLens' ? $s : str_replace('TokLens', $name, $s);
     }
 
     public static function arr(string $key): array
     {
         $a = self::$strings[$key] ?? self::$fallback[$key] ?? [];
-        return is_array($a) ? $a : [];
+        if (!is_array($a)) {
+            return [];
+        }
+        array_walk_recursive($a, static function (&$v): void {
+            if (is_string($v)) {
+                $v = self::brand($v);
+            }
+        });
+        return $a;
     }
 
     /** Pick a language from the cookie or the Accept-Language header. */

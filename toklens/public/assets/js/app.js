@@ -188,6 +188,132 @@
     try { openPlayer(JSON.parse(card.dataset.video)); } catch (_) {}
   });
 
+  // ---------------------------------------------------------------- relative time ("2 hours ago")
+  const rtfLang = (() => { try { return Intl.RelativeTimeFormat.supportedLocalesOf([lang]).length ? lang : 'en'; } catch (_) { return 'en'; } })();
+  function ago(ts) {
+    if (!ts) return '';
+    try {
+      const rtf = new Intl.RelativeTimeFormat(rtfLang, { numeric: 'auto' });
+      const d = Math.round(ts - Date.now() / 1000);
+      const a = Math.abs(d);
+      if (a < 60) return rtf.format(d, 'second');
+      if (a < 3600) return rtf.format(Math.round(d / 60), 'minute');
+      if (a < 86400) return rtf.format(Math.round(d / 3600), 'hour');
+      return rtf.format(Math.round(d / 86400), 'day');
+    } catch (_) { return ''; }
+  }
+  $$('[data-ago]').forEach((n) => { const t = ago(Number(n.dataset.ago)); if (t) n.textContent = t; });
+
+  // ---------------------------------------------------------------- story viewer (full screen, progress bars, auto-advance)
+  const sv = $('#story-viewer');
+  const SV = { list: [], i: 0, who: '', raf: 0, timer: 0, video: null };
+  const IMAGE_MS = 5000;
+
+  function svStop() {
+    cancelAnimationFrame(SV.raf);
+    clearTimeout(SV.timer);
+    if (SV.video) { SV.video.pause(); SV.video = null; }
+    const media = sv && $('.sv-media', sv);
+    if (media) media.replaceChildren();
+  }
+  function svFill(i, ratio) {
+    const bar = sv.querySelectorAll('.sv-bar > i')[i];
+    if (bar) bar.style.transform = `scaleX(${Math.max(0, Math.min(1, ratio))})`;
+  }
+  function svShow(i) {
+    if (!sv) return;
+    svStop();
+    if (i < 0) i = 0;
+    if (i >= SV.list.length) { sv.close(); return; }
+    SV.i = i;
+    const v = SV.list[i];
+    sv.querySelectorAll('.sv-bar > i').forEach((b, k) => { b.style.transform = `scaleX(${k < i ? 1 : 0})`; });
+    $('.sv-who', sv).textContent = SV.who || (v.author && (v.author.nickname || v.author.uniqueId)) || '';
+    $('.sv-time', sv).textContent = ago(v.created);
+    const media = $('.sv-media', sv);
+
+    const img = Array.isArray(v.images) && v.images.length ? safe(v.images[0].src) : null;
+    const stream = safe(v.stream);
+    if (img || !stream) {
+      const src = img || safe(v.cover);
+      if (src) media.append(el('img', { src, alt: '' }));
+      const t0 = performance.now();
+      const tick = (now) => {
+        const r = (now - t0) / IMAGE_MS;
+        svFill(i, r);
+        if (r >= 1) svShow(i + 1); else SV.raf = requestAnimationFrame(tick);
+      };
+      SV.raf = requestAnimationFrame(tick);
+    } else {
+      const video = el('video', { src: stream, poster: safe(v.cover), playsinline: true, preload: 'auto' });
+      SV.video = video;
+      media.append(video);
+      video.addEventListener('ended', () => svShow(i + 1));
+      video.addEventListener('error', () => { SV.timer = setTimeout(() => svShow(i + 1), 1500); });
+      video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
+      const tick = () => {
+        if (video.duration) svFill(i, video.currentTime / video.duration);
+        SV.raf = requestAnimationFrame(tick);
+      };
+      SV.raf = requestAnimationFrame(tick);
+    }
+
+    const actions = $('.sv-actions', sv);
+    actions.replaceChildren();
+    const labels = { hd: T.hd, nowm: T.nowm, mp3: T.mp3 };
+    for (const k of ['hd', 'nowm', 'mp3']) {
+      const href = safe(v.dl && v.dl[k]);
+      if (href) actions.append(el('a', { class: 'btn glass', href, download: true }, icon(k === 'mp3' ? 'music' : 'download'), labels[k] || k));
+    }
+    const imgDl = img && v.images[0].dl ? safe(v.images[0].dl) : null;
+    if (imgDl) actions.append(el('a', { class: 'btn glass', href: imgDl, download: true }, icon('image'), T.download || ''));
+  }
+  function openStories(list, start, who) {
+    if (!sv || !list.length) return;
+    SV.list = list;
+    SV.who = who || '';
+    $('.sv-bars', sv).replaceChildren(...list.map(() => el('span', { class: 'sv-bar' }, el('i'))));
+    sv.showModal();
+    svShow(start || 0);
+  }
+  sv?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sv]');
+    if (!b) return;
+    if (b.dataset.sv === 'close') sv.close();
+    else svShow(SV.i + (b.dataset.sv === 'next' ? 1 : -1));
+  });
+  sv?.addEventListener('keydown', (e) => {
+    const rtl = root.dir === 'rtl';
+    if (e.key === 'ArrowRight') { e.preventDefault(); svShow(SV.i + (rtl ? -1 : 1)); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); svShow(SV.i + (rtl ? 1 : -1)); }
+  });
+  sv?.addEventListener('close', svStop);
+  // swipe down to close (phones)
+  let touchY = null;
+  sv?.addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+  sv?.addEventListener('touchend', (e) => { if (touchY !== null && e.changedTouches[0].clientY - touchY > 90) sv.close(); touchY = null; }, { passive: true });
+
+  // server-rendered story grid (story viewer page)
+  document.addEventListener('click', (e) => {
+    const card = e.target.closest?.('[data-story-index]');
+    if (!card) return;
+    const box = card.closest('[data-story-list]');
+    let list = [];
+    try { list = JSON.parse(box.dataset.storyList); } catch (_) {}
+    openStories(list, Number(card.dataset.storyIndex) || 0, box.dataset.storyWho || '');
+  });
+
+  function storyCard(v, i, list, who) {
+    const card = el('button', { class: 'vcard scard', type: 'button', 'aria-label': 'story ' + (i + 1) });
+    const cover = safe(v.cover) || (v.images?.[0] && safe(v.images[0].src));
+    card.append(cover ? el('img', { src: cover, alt: '', loading: 'lazy', decoding: 'async' }) : el('span', { class: 'cover-fallback' }, icon('stories')));
+    if (v.created) card.append(el('span', { class: 'vcard-badge', text: ago(v.created) }));
+    if (v.images?.length) card.append(el('span', { class: 'vcard-badge vcard-dur' }, icon('image'), String(v.images.length)));
+    card.append(el('span', { class: 'vcard-play' }, icon('play')));
+    card.addEventListener('click', () => openStories(list, i, who));
+    return card;
+  }
+
   // ---------------------------------------------------------------- video card
   function videoCard(v) {
     const card = el('button', { class: 'vcard', type: 'button', 'aria-label': v.desc || 'video' });
@@ -255,7 +381,14 @@
         const data = await api(kind === 'stories' ? '/api/stories' : '/api/videos', params, panel.dataset.token);
         sk.forEach((s) => s.remove());
         const items = Array.isArray(data.items) ? data.items : [];
-        items.forEach((v) => grid.append(videoCard(v)));
+        if (kind === 'stories') {
+          grid.classList.add('sgrid');
+          const who = ($('.profile-name bdi')?.textContent || '').trim();
+          items.forEach((v, i) => grid.append(storyCard(v, i, items, who)));
+          if (items.length) $('.avatar-ring')?.classList.add('has-stories');
+        } else {
+          items.forEach((v) => grid.append(videoCard(v)));
+        }
         if (kind === 'videos') {
           cursor = String(data.cursor || '0');
           done = !data.hasMore;

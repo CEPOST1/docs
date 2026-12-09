@@ -567,3 +567,28 @@ a.card:hover, .card:has(.stretched):hover, .vcard:hover { transform: translateY(
 .adm-switch input:checked + .adm-toggle::after { transform: translateX(20px); }
 [dir="rtl"] .adm-switch input:checked + .adm-toggle::after { transform: translateX(-20px); }
 .adm-switch input:focus-visible + .adm-toggle { outline: 2px solid var(--c3); outline-offset: 2px; }
+
+/* ------------------------------------------------------------------ story viewer */
+.sgrid .scard { border: 2px solid transparent; background:
+  linear-gradient(var(--bg-2), var(--bg-2)) padding-box, var(--brand) border-box; }
+.avatar-ring.has-stories { animation: ring 2.4s linear infinite; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c2) 40%, transparent), 0 16px 40px -10px color-mix(in srgb, var(--c3) 70%, transparent); }
+.sv { position: fixed; inset: 0; margin: auto; width: min(460px, 100vw); height: min(820px, 100dvh); max-width: 100vw; max-height: 100dvh;
+  padding: 0; border: 0; border-radius: 22px; background: #000; color: #fff; overflow: hidden; }
+@media (max-width: 520px) { .sv { width: 100vw; height: 100dvh; border-radius: 0; } }
+.sv::backdrop { background: rgb(0 0 0 / .85); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.sv-bars { position: absolute; z-index: 3; top: 10px; inset-inline: 10px; display: flex; gap: 4px; direction: ltr; }
+[dir="rtl"] .sv-bars { direction: rtl; }
+.sv-bar { flex: 1; height: 3px; border-radius: 3px; background: rgb(255 255 255 / .3); overflow: hidden; }
+.sv-bar > i { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: left; }
+[dir="rtl"] .sv-bar > i { transform-origin: right; }
+.sv-head { position: absolute; z-index: 4; top: 20px; inset-inline: 12px; display: flex; align-items: center; gap: 10px; text-shadow: 0 1px 3px rgb(0 0 0 / .6); }
+.sv-who { font-weight: 700; }
+.sv-time { opacity: .75; font-size: .85rem; }
+.sv-close { margin-inline-start: auto; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgb(0 0 0 / .35); color: #fff; }
+.sv-media { position: absolute; inset: 0; display: grid; place-items: center; }
+.sv-media video, .sv-media img { width: 100%; height: 100%; object-fit: contain; background: #000; }
+.sv-nav { position: absolute; z-index: 2; top: 70px; bottom: 90px; width: 35%; border: 0; background: transparent; cursor: pointer; }
+.sv-prev { inset-inline-start: 0; }
+.sv-next { inset-inline-end: 0; width: 65%; }
+.sv-actions { position: absolute; z-index: 4; bottom: calc(14px + env(safe-area-inset-bottom)); inset-inline: 12px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.sv-actions .btn { min-height: 40px; font-size: .85rem; color: #fff; background: rgb(255 255 255 / .16); border: 1px solid rgb(255 255 255 / .25); }
