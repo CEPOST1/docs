@@ -413,7 +413,7 @@ final class Guard
 
     public static function country(string $ip): ?string
     {
-        if (Config::get('trust_proxy')) {
+        if (Config::get('trust_proxy') || Security::viaCloudflare()) {
             $cc = strtoupper((string) ($_SERVER['HTTP_CF_IPCOUNTRY'] ?? ''));
             if (preg_match('/^[A-Z]{2}$/', $cc) && $cc !== 'XX') {
                 return $cc;
